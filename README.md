@@ -157,7 +157,7 @@ The API organizes endpoints around distinct resource URIs (`/hubs`, `/parcels`, 
 | Build Configuration | Main JS Bundle | AgentPanel Chunk |
 | :--- | :--- | :--- |
 | Before Lazy Loading | `175.97 kB` (gzip: `56.95 kB`) | Bundled into main chunk (none) |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `176.87 kB` (gzip: `57.44 kB`) | `0.38 kB` (gzip: `0.27 kB`) (`AgentPanel-CDWvYWt1.js`) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `177.92 kB` (gzip: `57.74 kB`) | `2.68 kB` (gzip: `1.14 kB`) (`AgentPanel-ByObMdIW.js`) |
 
 ### Cache Response-Time Measurement (`GET /api/v1/hubs`)
 
