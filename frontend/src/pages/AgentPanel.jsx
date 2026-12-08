@@ -4,8 +4,20 @@ import { apiRequest } from '../utils/api';
 
 const DELIVERY_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
+const STATUS_COLOR_MAP = {
+  booked: '#2563eb',
+  'in-transit': '#ea580c',
+  'out-for-delivery': '#9333ea',
+  delivered: '#16a34a',
+  cancelled: '#6b7280',
+};
+
 const AgentPanel = () => {
   const { token } = useAuth();
+
+  const [parcels, setParcels] = useState([]);
+  const [parcelsLoading, setParcelsLoading] = useState(true);
+  const [parcelMessage, setParcelMessage] = useState('');
 
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
@@ -13,19 +25,49 @@ const AgentPanel = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const loadHubs = async () => {
+    const loadAgentData = async () => {
+      setError('');
       try {
-        const data = await apiRequest('/api/v1/hubs');
-        setHubs(data.hubs || []);
+        const [parcelsData, hubsData] = await Promise.all([
+          apiRequest('/api/v1/parcels', { token }),
+          apiRequest('/api/v1/hubs'),
+        ]);
+        setParcels(parcelsData.parcels || []);
+        setHubs(hubsData.hubs || []);
       } catch (err) {
-        setError(err.message || 'Unable to load hubs.');
+        setError(err.message || 'Unable to load agent dashboard data.');
       } finally {
+        setParcelsLoading(false);
         setHubsLoading(false);
       }
     };
 
-    loadHubs();
-  }, []);
+    loadAgentData();
+  }, [token]);
+
+  const getNextStatus = (currentStatus) => {
+    const idx = DELIVERY_FLOW.indexOf(currentStatus);
+    if (idx === -1 || idx >= DELIVERY_FLOW.length - 1) return null;
+    return DELIVERY_FLOW[idx + 1];
+  };
+
+  const handleAdvanceStatus = async (parcelId, nextStatus) => {
+    setError('');
+    setParcelMessage('');
+    try {
+      const data = await apiRequest(`/api/v1/parcels/${parcelId}/status`, {
+        method: 'PATCH',
+        token,
+        body: { status: nextStatus },
+      });
+      setParcels((prev) =>
+        prev.map((p) => (p._id === parcelId ? { ...p, status: data.parcel.status } : p))
+      );
+      setParcelMessage(`Parcel ${data.parcel.trackingId} updated to "${data.parcel.status}".`);
+    } catch (err) {
+      setError(err.message || 'Failed to update parcel status.');
+    }
+  };
 
   const handleToggleHub = async (hubId) => {
     setError('');
@@ -50,23 +92,24 @@ const AgentPanel = () => {
         <div>
           <h1 className="page-title">Agent Panel</h1>
           <p className="page-subtitle">
-            Manage courier hub availability and view parcel delivery flow.
+            Manage customer parcel deliveries and courier hub availability.
           </p>
         </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
+      {parcelMessage && <div className="alert alert-success">{parcelMessage}</div>}
       {hubMessage && <div className="alert alert-success">{hubMessage}</div>}
 
       <div className="agent-grid">
         <div className="card">
           <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-            Parcel Status Updates
+            Customer Parcels &amp; Status Updates
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: '0.92rem' }}>
-            Placeholder for parcel status updates. Parcels advance strictly one step forward along:
+            Parcels advance strictly one step forward along:
           </p>
-          <div className="flow-steps">
+          <div className="flow-steps" style={{ marginBottom: '1rem' }}>
             {DELIVERY_FLOW.map((step, idx) => (
               <React.Fragment key={step}>
                 <span className="flow-pill">{step}</span>
@@ -74,6 +117,53 @@ const AgentPanel = () => {
               </React.Fragment>
             ))}
           </div>
+
+          {parcelsLoading ? (
+            <div className="loading-text">Loading customer parcels...</div>
+          ) : parcels.length === 0 ? (
+            <div className="loading-text">No customer parcels booked yet.</div>
+          ) : (
+            <div className="hub-list">
+              {parcels.map((parcel) => {
+                const nextStatus = getNextStatus(parcel.status);
+                const badgeColor = STATUS_COLOR_MAP[parcel.status] || '#6b7280';
+                return (
+                  <div key={parcel._id} className="hub-row">
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 700 }}>{parcel.trackingId}</span>
+                        {parcel.serviceType === 'express' && (
+                          <span className="express-tag">EXPRESS</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.86rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
+                        Customer: <strong>{parcel.customerId?.name || 'Customer'}</strong> ({parcel.customerId?.email || 'N/A'})
+                      </div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                        {parcel.originHubId?.city || 'Hub'} → <strong>{parcel.destinationCity}</strong> · {parcel.weightKg} kg · ₹{parcel.charge}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <span className="status-badge" style={{ backgroundColor: badgeColor }}>
+                        {parcel.status}
+                      </span>
+                      {nextStatus && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}
+                          onClick={() => handleAdvanceStatus(parcel._id, nextStatus)}
+                        >
+                          Move to {nextStatus}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="card">

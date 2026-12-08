@@ -86,6 +86,26 @@ const bookParcel = async (req, res, next) => {
 };
 
 /**
+ * GET /api/v1/parcels
+ * Returns all customer parcels for agents, sorted newest first.
+ */
+const getAllParcels = async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('customerId', 'name email phone')
+      .populate('originHubId', 'name city');
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+/**
  * GET /api/v1/parcels/my
  * Returns logged-in customer's parcels sorted newest first, with originHubId populated.
  */
@@ -227,6 +247,7 @@ const trackParcelByTrackingId = async (req, res, next) => {
 
 module.exports = {
   bookParcel,
+  getAllParcels,
   getMyParcels,
   cancelParcel,
   updateParcelStatus,

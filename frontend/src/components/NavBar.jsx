@@ -30,12 +30,16 @@ const NavBar = () => {
       <div className="navbar-links">
         {token ? (
           <>
-            <Link to="/book" className={isActive('/book')}>
-              Book Parcel
-            </Link>
-            <Link to="/my-parcels" className={isActive('/my-parcels')}>
-              My Parcels
-            </Link>
+            {role !== 'agent' && (
+              <>
+                <Link to="/book" className={isActive('/book')}>
+                  Book Parcel
+                </Link>
+                <Link to="/my-parcels" className={isActive('/my-parcels')}>
+                  My Parcels
+                </Link>
+              </>
+            )}
             {role === 'agent' && (
               <Link to="/agent" className={isActive('/agent')}>
                 Agent Panel
