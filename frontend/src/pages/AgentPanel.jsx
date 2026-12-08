@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../utils/api';
 
 const DELIVERY_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+const STATUS_OPTIONS = [
+  'All',
+  'booked',
+  'in-transit',
+  'out-for-delivery',
+  'delivered',
+  'cancelled',
+];
 
 const STATUS_COLOR_MAP = {
   booked: '#2563eb',
@@ -13,11 +22,14 @@ const STATUS_COLOR_MAP = {
 };
 
 const AgentPanel = () => {
-  const { token } = useAuth();
+  const { customer, token } = useAuth();
+  const location = useLocation();
+  const activeTab = new URLSearchParams(location.search).get('tab') === 'parcels' ? 'parcels' : 'dashboard';
 
   const [parcels, setParcels] = useState([]);
   const [parcelsLoading, setParcelsLoading] = useState(true);
   const [parcelMessage, setParcelMessage] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
 
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
@@ -86,20 +98,79 @@ const AgentPanel = () => {
     }
   };
 
+  const filteredParcels =
+    statusFilter === 'All'
+      ? parcels
+      : parcels.filter((parcel) => parcel.status === statusFilter);
+
+  const totalParcels = parcels.length;
+  const bookedCount = parcels.filter((p) => p.status === 'booked').length;
+  const inTransitCount = parcels.filter((p) => p.status === 'in-transit').length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+
   return (
     <div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Agent Panel</h1>
+          <h1 className="page-title">
+            {activeTab === 'parcels' ? 'Parcel Management' : 'Agent Panel'}
+          </h1>
           <p className="page-subtitle">
-            Manage customer parcel deliveries and courier hub availability.
+            {activeTab === 'parcels'
+              ? 'Update customer parcel delivery statuses step by step.'
+              : `Welcome, ${customer?.name || 'Agent'}. Manage deliveries and courier hub availability.`}
           </p>
         </div>
+        {activeTab === 'dashboard' ? (
+          <Link to="/agent?tab=parcels" className="btn btn-primary">
+            Manage Parcels
+          </Link>
+        ) : (
+          <div className="filter-bar">
+            <label className="form-label" htmlFor="agentStatusFilter" style={{ marginBottom: 0 }}>
+              Filter by status:
+            </label>
+            <select
+              id="agentStatusFilter"
+              className="form-select"
+              style={{ width: 'auto', minWidth: '170px' }}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {parcelMessage && <div className="alert alert-success">{parcelMessage}</div>}
       {hubMessage && <div className="alert alert-success">{hubMessage}</div>}
+
+      {activeTab === 'dashboard' && (
+        <div className="stats-grid">
+          <div className="stat-card pastel-blue">
+            <span className="stat-label">Total Parcels</span>
+            <span className="stat-value">{parcelsLoading ? '—' : totalParcels}</span>
+          </div>
+          <div className="stat-card pastel-indigo">
+            <span className="stat-label">Booked</span>
+            <span className="stat-value">{parcelsLoading ? '—' : bookedCount}</span>
+          </div>
+          <div className="stat-card pastel-amber">
+            <span className="stat-label">In Transit</span>
+            <span className="stat-value">{parcelsLoading ? '—' : inTransitCount}</span>
+          </div>
+          <div className="stat-card pastel-green">
+            <span className="stat-label">Delivered</span>
+            <span className="stat-value">{parcelsLoading ? '—' : deliveredCount}</span>
+          </div>
+        </div>
+      )}
 
       <div className="agent-grid">
         <div className="card">
@@ -120,11 +191,11 @@ const AgentPanel = () => {
 
           {parcelsLoading ? (
             <div className="loading-text">Loading customer parcels...</div>
-          ) : parcels.length === 0 ? (
-            <div className="loading-text">No customer parcels booked yet.</div>
+          ) : filteredParcels.length === 0 ? (
+            <div className="loading-text">No customer parcels found.</div>
           ) : (
             <div className="hub-list">
-              {parcels.map((parcel) => {
+              {filteredParcels.map((parcel) => {
                 const nextStatus = getNextStatus(parcel.status);
                 const badgeColor = STATUS_COLOR_MAP[parcel.status] || '#6b7280';
                 return (
@@ -166,48 +237,50 @@ const AgentPanel = () => {
           )}
         </div>
 
-        <div className="card">
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-            Hub Operational Controls
-          </h2>
-          <p style={{ color: 'var(--muted)', fontSize: '0.92rem' }}>
-            Toggle hub availability (`PATCH /api/v1/hubs/:id`). Toggling invalidates the hub cache.
-          </p>
+        {activeTab === 'dashboard' && (
+          <div className="card">
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+              Hub Operational Controls
+            </h2>
+            <p style={{ color: 'var(--muted)', fontSize: '0.92rem' }}>
+              Toggle hub availability (`PATCH /api/v1/hubs/:id`). Toggling invalidates the hub cache.
+            </p>
 
-          {hubsLoading ? (
-            <div className="loading-text">Loading hubs...</div>
-          ) : (
-            <div className="hub-list">
-              {hubs.map((hub) => (
-                <div key={hub._id} className="hub-row">
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{hub.name}</div>
-                    <div style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
-                      {hub.city} – {hub.pincode}
+            {hubsLoading ? (
+              <div className="loading-text">Loading hubs...</div>
+            ) : (
+              <div className="hub-list">
+                {hubs.map((hub) => (
+                  <div key={hub._id} className="hub-row">
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{hub.name}</div>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
+                        {hub.city} – {hub.pincode}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <span
+                        className="status-badge"
+                        style={{
+                          backgroundColor: hub.isOperational ? 'var(--success)' : '#6b7280',
+                        }}
+                      >
+                        {hub.isOperational ? 'Operational' : 'Inactive'}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => handleToggleHub(hub._id)}
+                      >
+                        Toggle Status
+                      </button>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <span
-                      className="status-badge"
-                      style={{
-                        backgroundColor: hub.isOperational ? 'var(--success)' : '#6b7280',
-                      }}
-                    >
-                      {hub.isOperational ? 'Operational' : 'Inactive'}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => handleToggleHub(hub._id)}
-                    >
-                      Toggle Status
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

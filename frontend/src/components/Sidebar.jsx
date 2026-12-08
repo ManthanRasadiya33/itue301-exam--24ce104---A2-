@@ -8,6 +8,11 @@ const Sidebar = ({ isOpen, onClose }) => {
 
   const isActive = (path) => (location.pathname === path ? 'sidebar-link active' : 'sidebar-link');
 
+  const isDashboardActive =
+    location.pathname === '/agent' && location.search !== '?tab=parcels';
+  const isParcelMgmtActive =
+    location.pathname === '/agent' && location.search === '?tab=parcels';
+
   return (
     <>
       <div
@@ -22,7 +27,11 @@ const Sidebar = ({ isOpen, onClose }) => {
 
         {role === 'agent' ? (
           <>
-            <Link to="/agent" className={isActive('/agent')} onClick={onClose}>
+            <Link
+              to="/agent"
+              className={isDashboardActive ? 'sidebar-link active' : 'sidebar-link'}
+              onClick={onClose}
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="3" width="7" height="7" rx="1" />
                 <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -31,7 +40,11 @@ const Sidebar = ({ isOpen, onClose }) => {
               </svg>
               Dashboard
             </Link>
-            <Link to="/agent" className="sidebar-link" onClick={onClose}>
+            <Link
+              to="/agent?tab=parcels"
+              className={isParcelMgmtActive ? 'sidebar-link active' : 'sidebar-link'}
+              onClick={onClose}
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
               </svg>
