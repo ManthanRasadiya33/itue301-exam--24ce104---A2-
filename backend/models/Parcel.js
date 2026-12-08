@@ -53,6 +53,7 @@ const parcelSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    collection: 'Parcel',
   }
 );
 

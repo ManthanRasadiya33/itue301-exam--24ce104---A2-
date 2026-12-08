@@ -25,6 +25,7 @@ const hubSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    collection: 'Hub',
   }
 );
 
