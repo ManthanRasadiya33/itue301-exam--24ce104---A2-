@@ -2,7 +2,7 @@
  * Validates POST /api/v1/parcels request body before any database operation.
  */
 const validateParcel = (req, res, next) => {
-  const { destinationCity, weightKg, serviceType } = req.body;
+  const { destinationCity, weightKg, serviceType } = req.body || {};
 
   if (typeof destinationCity !== 'string' || destinationCity.trim().length === 0) {
     return res.status(400).json({
