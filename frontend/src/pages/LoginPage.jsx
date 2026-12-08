@@ -17,7 +17,7 @@ const LoginPage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   if (token) {
-    return <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace />;
+    return <Navigate to={role === 'agent' ? '/agent' : '/dashboard'} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -41,7 +41,7 @@ const LoginPage = () => {
           body: { email, password },
         });
         login(data.customer, data.token);
-        navigate(data.customer?.role === 'agent' ? '/agent' : '/my-parcels');
+        navigate(data.customer?.role === 'agent' ? '/agent' : '/dashboard');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed.');
@@ -51,7 +51,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="container">
+    <div className="auth-container">
       <div className="card auth-card">
         <div className="auth-brand">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
