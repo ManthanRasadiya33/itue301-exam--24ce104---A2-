@@ -185,7 +185,8 @@ const BookParcelPage = () => {
           </div>
 
           <div className="estimate-box">
-            Estimated charge: ₹{estimatedCharge !== null ? estimatedCharge : '___'}
+            <span>Estimated charge:</span>
+            <span>₹{estimatedCharge !== null ? estimatedCharge : '___'}</span>
           </div>
 
           <button
